@@ -1,0 +1,24 @@
+name: macOS paketleri
+on: [workflow_dispatch, push]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - run: pip install PySide6 pyinstaller
+      - run: pyinstaller --noconfirm --windowed --name 'Pera Studio Manager' --osx-bundle-identifier com.pera.studiomanager app.py
+      - run: |
+          mkdir -p packages staging
+          ditto 'dist/Pera Studio Manager.app' 'staging/Pera Studio Manager.app'
+          pkgbuild --component 'dist/Pera Studio Manager.app' --install-location /Applications --identifier com.pera.studiomanager --version 0.1.0 'packages/Pera-Studio-Manager.pkg'
+          ln -s /Applications staging/Applications
+          hdiutil create -volname 'Pera Studio Manager' -srcfolder staging -ov -format UDZO 'packages/Pera-Studio-Manager.dmg'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pera-macOS-arm64
+          path: packages/
