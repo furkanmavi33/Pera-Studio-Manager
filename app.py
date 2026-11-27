@@ -67,7 +67,7 @@ class Main(QMainWindow):
   brand=QLabel('PERA  /  STUDIO'); brand.setObjectName('brand'); sl.addWidget(brand); sub=QLabel('Yönetim merkezi'); sub.setObjectName('sideSub'); sl.addWidget(sub); sl.addSpacing(26)
   for name,icon in [('Ana Panel','⌂'),('Müşteriler','◎'),('İş Takibi','▣'),('Ödemeler','₺'),('Takvim','▦'),('Teslimatlar','✓'),('Raporlar','↗'),('Yedekleme','◇'),('Ayarlar','⚙')]:
    btn=QPushButton(icon+'   '+name); btn.setCheckable(True); btn.setObjectName('nav'); btn.clicked.connect(lambda checked=False,n=name:self.go(n)); self.nav[name]=btn; sl.addWidget(btn)
-  sl.addStretch(); foot=QLabel('●  Yerel veritabanı\n     Pera Studio Manager  0.2'); foot.setObjectName('sideSub'); sl.addWidget(foot)
+  sl.addStretch(); foot=QLabel('●  Yerel veritabanı\n     Pera Studio Manager  0.2.1'); foot.setObjectName('sideSub'); sl.addWidget(foot)
   main=QWidget(); ml=QVBoxLayout(main); ml.setContentsMargins(30,26,30,20); ml.setSpacing(16); outer.addWidget(main,1)
   top=QHBoxLayout(); self.heading=QLabel(); self.heading.setObjectName('heading'); top.addWidget(self.heading); top.addStretch(); top.addWidget(self.button('+ Yeni müşteri',self.client)); top.addWidget(self.button('+ Yeni iş',self.job,True)); ml.addLayout(top)
   self.scroll=QScrollArea(); self.scroll.setWidgetResizable(True); self.scroll.setFrameShape(QFrame.NoFrame); ml.addWidget(self.scroll,1)
@@ -105,7 +105,9 @@ class Main(QMainWindow):
    for r in [r for r in rows if r[6]!='Teslim edildi'][:5]:self.jobcard(v,r)
   elif self.current=='Müşteriler':
    v.addWidget(self.label('Müşteri kartları ve bağlı işler.'))
-   for i,n,p in db.execute('SELECT id,name,phone FROM clients ORDER BY name'):
+   clients=db.execute('SELECT id,name,phone FROM clients ORDER BY id DESC').fetchall(); v.addWidget(self.button('+ Müşteri ekle',self.client,True))
+   if not clients:v.addWidget(self.label('Henüz müşteri yok. Yukarıdaki butonla ilk müşterinizi ekleyin.'))
+   for i,n,p in clients:
     c=self.card(v,n); c.addWidget(self.label(p or 'Telefon eklenmemiş')); matches=[r for r in rows if db.execute('SELECT client FROM jobs WHERE id=?',(r[0],)).fetchone()[0]==i]; c.addWidget(self.label(str(len(matches))+' iş  •  Kalan '+money(sum(r[3]-r[4] for r in matches))))
     for r in matches:c.addWidget(self.button(r[2]+'  →',lambda i=r[0]:self.detail(i)))
   elif self.current=='Müşteri Profili':
@@ -146,10 +148,27 @@ class Main(QMainWindow):
   if s.value('backup','') and not backup(): self.tray.showMessage('Yedekleme başarısız','Yedek konumunu kontrol edin.')
   self.refresh()
  def client(self):
-  n,ok=QInputDialog.getText(self,'Müşteri','Ad soyad');
-  if not ok or not n.strip(): return
-  p,ok=QInputDialog.getText(self,'Müşteri','Telefon');
-  if ok: db.execute('INSERT INTO clients(name,phone) VALUES(?,?)',(n.strip(),p)); self.changed()
+  dialog=QDialog(self); dialog.setWindowTitle('Yeni müşteri'); dialog.setMinimumWidth(420)
+  layout=QVBoxLayout(dialog); layout.setContentsMargins(24,24,24,24); layout.setSpacing(14)
+  layout.addWidget(self.label('Yeni müşteri','heading')); layout.addWidget(self.label('Müşteri bilgilerini girin. Telefon isteğe bağlıdır.'))
+  form=QFormLayout(); name=QLineEdit(); name.setPlaceholderText('Ad soyad / çift isimleri'); phone=QLineEdit(); phone.setPlaceholderText('05xx xxx xx xx'); form.addRow('Ad soyad *',name); form.addRow('Telefon',phone); layout.addLayout(form)
+  error=self.label('','debt'); layout.addWidget(error)
+  buttons=QHBoxLayout(); buttons.addStretch(); cancel=self.button('Vazgeç',dialog.reject); save=self.button('Müşteriyi kaydet',lambda:submit(),True); save.setDefault(True); buttons.addWidget(cancel); buttons.addWidget(save); layout.addLayout(buttons)
+  def submit():
+   if dialog.result()==QDialog.DialogCode.Accepted: return
+   n=name.text().strip(); p=phone.text().strip()
+   if not n:
+    error.setText('Lütfen müşteri adını girin.'); name.setFocus(); return
+   try:
+    with db: db.execute('INSERT INTO clients(name,phone) VALUES(?,?)',(n,p))
+   except sqlite3.Error as exc:
+    error.setText('Kayıt yapılamadı: '+str(exc)); return
+   dialog.accept()
+  name.returnPressed.connect(submit); phone.returnPressed.connect(submit); name.setFocus()
+  if dialog.exec()!=QDialog.DialogCode.Accepted: return
+  self.go('Müşteriler')
+  if s.value('backup','') and not backup(): self.tray.showMessage('Yedekleme başarısız','Müşteri kaydedildi; yedek konumunu kontrol edin.')
+  self.refresh(); QMessageBox.information(self,'Müşteri kaydedildi','Müşteri başarıyla eklendi. Yeni iş butonuyla iş ve borç kaydı oluşturabilirsiniz.')
  def job(self):
   cs=db.execute('SELECT id,name FROM clients').fetchall();
   if not cs: QMessageBox.information(self,'Müşteri','Önce müşteri ekleyin.'); return
