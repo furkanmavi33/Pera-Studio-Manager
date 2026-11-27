@@ -1,0 +1,5 @@
+# Pera Studio Manager — 0.1 prototip
+
+GitHub'da yeni özel depo açın, ZIP içeriğini (gizli .github klasörü dahil) depo köküne yükleyin. Actions > macOS paketleri > Run workflow. Başarılı çalışmanın Artifacts bölümündeki ZIP, PKG ve DMG içerir. GitHub hesabı ve Actions erişimi gerekir. Apple Developer imzası/noter onayı yoktur; macOS güvenlik uyarısı çıkabilir. Derleme bu ortamda çalıştırılmadı. Kaynak Python sözdizimi kontrolünden geçirildi; macOS ve GUI testleri yapılmadı. Gerçek müşteri verilerinden önce örnek kayıtlarla test edin.
+
+Prototip: müşteri, iş başına tek vade, kısmi ödeme, iş durumu, alacak özeti, günlük vade bildirimi (uygulama menü çubuğunda açıkken), kullanıcı seçimiyle SQLite anlık yedekleri, geri yükleme öncesi yerel güvenlik kopyası. Bulut senkronizasyonunun tamamlanması uygulama tarafından doğrulanmaz. Henüz taksit planı, WhatsApp, otomatik açılış, şifreleme, takvim, raporlama, yedek saklama politikası ve kapsamlı testler yoktur. Yerel veritabanı: ~/Library/Application Support/Pera Studio Manager/pera.sqlite.
